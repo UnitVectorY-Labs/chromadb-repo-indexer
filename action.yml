@@ -133,14 +133,14 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/tree-sitter-language-pack
-        key: tree-sitter-language-pack-1.13.4-${{ runner.os }}-${{ runner.arch }}
+        key: tree-sitter-language-pack-2.2.0-${{ runner.os }}-${{ runner.arch }}
 
     - name: Install Tree-sitter grammars
       shell: bash
       run: >-
         uv run --project "${GITHUB_ACTION_PATH}" --frozen --no-sync python -c
-        "from tree_sitter_language_pack import prefetch;
-        prefetch(['bash','c','cpp','csharp','css','go','html','java','javascript','json','kotlin','lua','php','python','ruby','rust','sql','swift','toml','tsx','typescript','vue','xml','yaml'])"
+        "from tree_sitter_language_pack import pack_with_config;
+        pack_with_config().prefetch(['bash','c','cpp','csharp','css','go','html','java','javascript','json','kotlin','lua','php','python','ruby','rust','sql','swift','toml','tsx','typescript','vue','xml','yaml'])"
 
     - name: Index repository
       id: index
