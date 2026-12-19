@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from tree_sitter_language_pack import PackConfig, configure, get_parser
+from tree_sitter_language_pack import Pack, PackConfig, pack_with_config
 
 from .base import Span
 
@@ -21,16 +21,21 @@ STRUCTURAL_TYPES = {
     "type_declaration",
     "lexical_declaration",
 }
+_PACK: Pack | None = None
 _CONFIGURED_CACHE: str | None = None
 
 
-def _configure_cache() -> None:
-    global _CONFIGURED_CACHE
-    cache = os.environ.get("CHROMA_REPO_INDEXER_TREE_SITTER_CACHE")
-    if cache and cache != _CONFIGURED_CACHE:
-        Path(cache).mkdir(parents=True, exist_ok=True)
-        configure(PackConfig(cache_dir=cache))
+def _get_pack() -> Pack:
+    global _PACK, _CONFIGURED_CACHE
+    cache = os.environ.get("CHROMA_REPO_INDEXER_TREE_SITTER_CACHE") or None
+    if _PACK is None or cache != _CONFIGURED_CACHE:
+        if cache:
+            Path(cache).mkdir(parents=True, exist_ok=True)
+            _PACK = pack_with_config(PackConfig(cache_dir=cache))
+        else:
+            _PACK = pack_with_config()
         _CONFIGURED_CACHE = cache
+    return _PACK
 
 
 def _symbol(node, source: bytes) -> str:
@@ -46,8 +51,7 @@ def _symbol(node, source: bytes) -> str:
 
 def code_spans(text: str, language: str) -> list[Span] | None:
     try:
-        _configure_cache()
-        parser = get_parser(language)
+        parser = _get_pack().parser(language)
         source = text.encode("utf-8")
         tree = parser.parse(source)
     except Exception:
